@@ -15,11 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configurar base de datos
-        env:
-          MSSQL_SA_PASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
-        run: |
-          test -n "$MSSQL_SA_PASSWORD"
-          printf 'MSSQL_SA_PASSWORD=%s\n' "$MSSQL_SA_PASSWORD" > .env
+        run: cp /home/jhamel/examen-servidores/ASP.NET-Core-Web-API-with-Angular-Basic-Crud/.env .env
 
       - name: Validar Docker Compose
         run: docker compose config -q
