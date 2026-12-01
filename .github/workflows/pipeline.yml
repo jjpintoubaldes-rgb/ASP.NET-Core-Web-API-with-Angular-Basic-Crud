@@ -1,0 +1,44 @@
+name: CI-CD Examen 2
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Construir y desplegar
+    runs-on: [self-hosted, examen2]
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar base de datos
+        env:
+          MSSQL_SA_PASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
+        run: |
+          test -n "$MSSQL_SA_PASSWORD"
+          printf 'MSSQL_SA_PASSWORD=%s\n' "$MSSQL_SA_PASSWORD" > .env
+
+      - name: Validar Docker Compose
+        run: docker compose config -q
+
+      - name: Construir imagenes
+        run: docker compose build
+
+      - name: Desplegar contenedores
+        run: docker compose up -d --no-build
+
+      - name: Verificar Frontend
+        run: curl -fsS --retry 20 --retry-delay 5 --retry-connrefused http://localhost:3012/ > /dev/null
+
+      - name: Verificar Backend
+        run: curl -fsS --retry 20 --retry-delay 5 --retry-connrefused http://localhost:3012/api/customers > /dev/null
+
+      - name: Mostrar contenedores
+        run: docker compose ps
+
+      - name: Eliminar archivo temporal
+        if: always()
+        run: rm -f .env

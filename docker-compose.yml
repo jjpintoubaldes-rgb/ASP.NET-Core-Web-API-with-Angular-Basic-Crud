@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - red_crud2
+    restart: unless-stopped
+
+  backend:
+    build: ./webapi
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=cruddb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;"
+    depends_on:
+      - db
+    networks:
+      - red_crud2
+    restart: on-failure
+
+  frontend:
+    build: ./angular
+    ports:
+      - "3012:80"
+    depends_on:
+      - backend
+    networks:
+      - red_crud2
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+
+networks:
+  red_crud2:
+    driver: bridge
